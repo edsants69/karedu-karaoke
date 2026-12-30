@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KarEdu Karaokê</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0B0D14;
+      --neon-cyan: #00F0FF;
+      --neon-magenta: #FF2E93;
+      --glass-bg: rgba(11, 13, 20, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+    }
+
+    /* Foco visual bem destacado para Controle Remoto (Smart TV / D-pad) e Teclado */
+    button:focus-visible,
+    input:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 3px solid var(--neon-cyan) !important;
+      outline-offset: 2px;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.65), 0 0 0 4px rgba(0, 240, 255, 0.2) !important;
+    }
+
+    /* Glassmorphism */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+    }
+
+    /* Animação da barra de progresso na Splash */
+    @keyframes splashLoad {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+    .splash-bar {
+      animation: splashLoad 1.85s ease-out forwards;
+    }
+
+    /* Fade out da Splash */
+    .splash-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.03);
+    }
+
+    /* Auto-hide dos overlays */
+    .overlay-top, .overlay-bottom {
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .ui-hidden .overlay-top {
+      opacity: 0;
+      transform: translateY(-20px);
+      pointer-events: none;
+    }
+    .ui-hidden .overlay-bottom {
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+    }
+
+    /* Scrollbar discreta para a Playlist */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(0, 240, 255, 0.4);
+      border-radius: 999px;
+    }
+
+    /* Range de volume estilizado */
+    input[type="range"] {
+      accent-color: var(--neon-cyan);
+    }
+
+    /* Texto em gradiente neon */
+    .neon-text {
+      background: linear-gradient(90deg, #00F0FF 0%, #7B61FF 50%, #FF2E93 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .neon-glow {
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.25), 0 0 48px rgba(255, 46, 147, 0.15);
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen bg-[#0B0D14] text-white overflow-hidden">
+
+  <!-- ==================== 1. SPLASH SCREEN (2s) ==================== -->
+  <div id="splashScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0B0D14] transition-all duration-500">
+    <div class="flex flex-col items-center gap-6 px-6">
+      <!-- Logotipo Microfone Estilizado -->
+      <div class="relative flex items-center justify-center w-28 h-28 rounded-3xl bg-gradient-to-br from-cyan-500/20 via-purple-500/20 to-pink-500/20 border border-white/15 neon-glow">
+        <svg class="w-16 h-16" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="micGrad" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#00F0FF" />
+              <stop offset="50%" stop-color="#7B61FF" />
+              <stop offset="100%" stop-color="#FF2E93" />
+            </linearGradient>
+          </defs>
+          <rect x="22" y="8" width="20" height="30" rx="10" stroke="url(#micGrad)" stroke-width="4" fill="rgba(0,240,255,0.1)"/>
+          <path d="M14 29C14 38.9411 22.0589 47 32 47C41.9411 47 50 38.9411 50 29" stroke="url(#micGrad)" stroke-width="4" stroke-linecap="round"/>
+          <path d="M32 47V56" stroke="url(#micGrad)" stroke-width="4" stroke-linecap="round"/>
+          <path d="M22 56H42" stroke="url(#micGrad)" stroke-width="4" stroke-linecap="round"/>
+          <line x1="27" y1="18" x2="37" y2="18" stroke="#00F0FF" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="27" y1="25" x2="37" y2="25" stroke="#FF2E93" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="text-center">
+        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight neon-text">KarEdu Karaokê</h1>
+      </div>
+
+      <!-- Barra de carregamento sutil -->
+      <div class="w-56 sm:w-72 h-1.5 bg-white/10 rounded-full overflow-hidden mt-2">
+        <div class="h-full bg-gradient-to-r from-[#00F0FF] via-[#7B61FF] to-[#FF2E93] rounded-full splash-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. TELA PRINCIPAL FULLSCREEN ==================== -->
+  <div id="appRoot" class="relative w-screen h-screen overflow-hidden bg-[#0B0D14]">
+
+    <!-- Camada de Vídeo Local -->
+    <video id="localVideo" class="hidden absolute inset-0 w-full h-full object-contain bg-black" playsinline></video>
+
+    <!-- Camada de Embed do YouTube -->
+    <iframe id="youtubeFrame"
+      class="hidden absolute inset-0 w-full h-full bg-black"
+      src=""
+      title="KarEdu YouTube Player"
+      frameborder="0"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+      allowfullscreen>
+    </iframe>
+
+    <!-- Tela de Espera (Standby) -->
+    <div id="standbyScreen" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[radial-gradient(circle_at_center,rgba(0,240,255,0.08)_0%,rgba(11,13,20,1)_65%)]">
+      <div class="w-20 h-20 mb-5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
+        <svg class="w-11 h-11 opacity-80" viewBox="0 0 64 64" fill="none">
+          <rect x="22" y="8" width="20" height="30" rx="10" stroke="#00F0FF" stroke-width="3.5"/>
+          <path d="M14 29C14 38.9411 22.0589 47 32 47C41.9411 47 50 38.9411 50 29" stroke="#FF2E93" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M32 47V56M22 56H42" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h2 class="text-2xl sm:text-3xl font-bold neon-text mb-2">KarEdu Karaokê</h2>
+      <p class="text-sm sm:text-base text-slate-300/85 max-w-md">
+        Selecione uma música, digite o código ou pesquise no YouTube
+      </p>
+      <p id="folderStatusText" class="mt-4 text-xs text-cyan-300/80 bg-cyan-500/10 border border-cyan-500/20 px-3 py-1.5 rounded-full">
+        Nenhuma pasta carregada ainda
+      </p>
+    </div>
+
+    <!-- Toast / Notificação discreta (sem alert()) -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full glass border border-cyan-400/40 text-sm font-medium text-white shadow-lg opacity-0 pointer-events-none transition-all duration-300">
+      Mensagem
+    </div>
+
+    <!-- Inputs de arquivo ocultos -->
+    <input id="folderInput" type="file" webkitdirectory directory multiple accept="video/mp4,video/webm,video/mkv,video/*,audio/*" class="hidden" />
+    <input id="filesInput" type="file" multiple accept="video/mp4,video/webm,video/mkv,video/*,audio/*" class="hidden" />
+
+    <!-- ==================== BARRA SUPERIOR (OVERLAY) ==================== -->
+    <header class="overlay-top fixed top-0 left-0 right-0 z-30 p-2.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-b from-[#0B0D14]/90 via-[#0B0D14]/55 to-transparent">
+
+      <!-- Esquerda: Abrir Pasta / Pendrive -->
+      <div class="flex items-center gap-2">
+        <button id="btnOpenFolder" tabindex="0"
+          class="glass hover:bg-white/15 active:scale-95 transition px-3.5 py-2.5 rounded-xl flex items-center gap-2 text-xs sm:text-sm font-semibold border border-cyan-400/30">
+          <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>
+          </svg>
+          <span>Abrir Pasta / Pendrive</span>
+        </button>
+
+        <button id="btnOpenFiles" tabindex="0" title="Selecionar arquivos individuais"
+          class="glass hover:bg-white/15 active:scale-95 transition p-2.5 rounded-xl text-xs text-slate-200 hidden sm:flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-pink-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+          </svg>
+          <span>Arquivos</span>
+        </button>
+      </div>
+
+      <!-- Centro: Código da Música + Pesquisa YouTube -->
+      <div class="flex flex-wrap items-center gap-2 flex-1 justify-center max-w-2xl">
+        <!-- Código -->
+        <form id="codeForm" class="flex items-center glass rounded-xl overflow-hidden border border-white/15">
+          <input id="codeInput" type="text" inputmode="numeric" placeholder="Código (ex: 01001)"
+            class="bg-transparent px-3 py-2 text-xs sm:text-sm w-32 sm:w-40 text-white placeholder-slate-400 focus:outline-none" />
+          <button type="submit" id="btnAddCode"
+            class="bg-cyan-500/80 hover:bg-cyan-400 text-[#0B0D14] font-bold px-3 py-2 text-xs sm:text-sm transition">
+            OK / +
+          </button>
+        </form>
+
+        <!-- YouTube -->
+        <form id="ytForm" class="flex items-center glass rounded-xl overflow-hidden border border-white/15">
+          <input id="ytSearchInput" type="text" placeholder="Pesquisar no YouTube"
+            class="bg-transparent px-3 py-2 text-xs sm:text-sm w-36 sm:w-48 text-white placeholder-slate-400 focus:outline-none" />
+          <button type="submit" id="btnYtSearch"
+            class="bg-pink-500/85 hover:bg-pink-400 text-white font-semibold px-3 py-2 text-xs sm:text-sm transition">
+            Buscar
+          </button>
+        </form>
+      </div>
+
+      <!-- Direita: Botão Playlist -->
+      <button id="btnTogglePlaylist" tabindex="0"
+        class="glass hover:bg-white/15 active:scale-95 transition px-3.5 py-2.5 rounded-xl flex items-center gap-2 text-xs sm:text-sm font-semibold border border-pink-400/35">
+        <svg class="w-4 h-4 text-pink-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
+        </svg>
+        <span>Playlist (<span id="playlistCount">0</span>)</span>
+      </button>
+    </header>
+
+    <!-- ==================== BARRA INFERIOR (CONTROLES) ==================== -->
+    <footer class="overlay-bottom fixed bottom-0 left-0 right-0 z-30 p-3 sm:p-4 bg-gradient-to-t from-[#0B0D14]/95 via-[#0B0D14]/70 to-transparent">
+      <!-- Info rápida da música atual -->
+      <div class="flex items-center justify-between text-xs text-slate-300 mb-2 px-1">
+        <div class="flex items-center gap-2 truncate">
+          <span id="nowPlayingBadge" class="hidden px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">Local</span>
+          <span id="nowPlayingTitle" class="truncate font-medium text-white/90">Nenhuma música em reprodução</span>
+        </div>
+        <span id="timeDisplay" class="tabular-nums text-slate-400 ml-2 shrink-0">00:00 / 00:00</span>
+      </div>
+
+      <!-- Barra de controles grandes (fácil para TV/D-pad) -->
+      <div class="glass rounded-2xl p-2 sm:p-3 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+
+        <!-- Play/Pause e Avançar -->
+        <div class="flex items-center gap-2">
+          <button id="btnPlayPause" tabindex="0"
+            class="bg-gradient-to-r from-cyan-400 to-blue-500 hover:brightness-110 active:scale-95 text-[#0B0D14] font-bold px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl flex items-center gap-2 text-sm transition">
+            <svg id="iconPlay" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+            <svg id="iconPause" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+            </svg>
+            <span id="playPauseLabel">Play</span>
+          </button>
+
+          <button id="btnNext" tabindex="0"
+            class="bg-white/10 hover:bg-white/20 active:scale-95 text-white font-semibold px-4 py-2.5 sm:py-3 rounded-xl flex items-center gap-2 text-sm transition border border-white/10">
+            <svg class="w-5 h-5 text-cyan-300" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+            </svg>
+            <span>Avançar</span>
+          </button>
+        </div>
+
+        <!-- Tonalidade (- / + semitons) -->
+        <div class="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-xl px-2 py-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold px-1 hidden sm:inline">Tom</span>
+          <button id="btnPitchDown" tabindex="0" class="w-9 h-9 rounded-lg bg-white/10 hover:bg-pink-500/40 font-bold text-lg flex items-center justify-center transition">−</button>
+          <span id="pitchValue" class="w-12 text-center text-sm font-bold text-cyan-300 tabular-nums">0 st</span>
+          <button id="btnPitchUp" tabindex="0" class="w-9 h-9 rounded-lg bg-white/10 hover:bg-cyan-500/40 font-bold text-lg flex items-center justify-center transition">+</button>
+        </div>
+
+        <!-- Volume (- / + e barra) -->
+        <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-2.5 py-1.5">
+          <button id="btnVolDown" tabindex="0" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 font-bold flex items-center justify-center transition">−</button>
+          <input id="volumeSlider" type="range" min="0" max="100" value="100" class="w-16 sm:w-24 cursor-pointer" />
+          <button id="btnVolUp" tabindex="0" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 font-bold flex items-center justify-center transition">+</button>
+          <span id="volumeValue" class="w-10 text-right text-xs sm:text-sm font-semibold tabular-nums text-slate-200">100%</span>
+        </div>
+
+        <!-- Fullscreen -->
+        <button id="btnFullscreen" tabindex="0" title="Tela Cheia (F)"
+          class="bg-white/10 hover:bg-white/20 active:scale-95 text-white p-2.5 sm:p-3 rounded-xl border border-white/10 transition flex items-center gap-1.5 text-sm font-medium">
+          <svg id="iconExpand" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/>
+          </svg>
+          <span class="hidden md:inline">Tela Cheia</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- ==================== 3. PAINEL LATERAL DA PLAYLIST ==================== -->
+    <aside id="playlistDrawer"
+      class="fixed top-0 right-0 h-full w-full sm:w-96 z-40 glass border-l border-white/15 flex flex-col transform translate-x-full transition-transform duration-300 ease-out">
+      <div class="p-4 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 class="text-lg font-bold">Playlist</h3>
+          <span id="drawerCountBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-pink-500/25 text-pink-300">0</span>
+        </div>
+        <button id="btnClosePlaylist" tabindex="0" class="p-2 rounded-lg hover:bg-white/10 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="playlistItems" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2">
+        <div class="text-center text-slate-400 text-sm py-10">
+          Sua fila está vazia.<br/>Adicione pelo código ou YouTube.
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-white/10 flex items-center justify-between gap-2">
+        <button id="btnClearPlaylist" tabindex="0"
+          class="w-full py-2.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-400/30 text-red-200 font-semibold text-sm transition">
+          Limpar Fila
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== 4. MODAL DE PESQUISA YOUTUBE ==================== -->
+    <div id="ytModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+      <div class="glass w-full max-w-lg rounded-2xl border border-pink-400/30 p-5 flex flex-col gap-4 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-pink-500 inline-block"></span>
+            Pesquisar no YouTube
+          </h3>
+          <button id="btnCloseYtModal" tabindex="0" class="p-1.5 rounded-lg hover:bg-white/10">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Abra a busca de karaokê no YouTube ou cole o <strong>link / ID do vídeo</strong> abaixo para tocar direto em tela cheia ou adicionar à Playlist:
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <button id="btnOpenYtExternal" tabindex="0"
+            class="flex-1 py-2.5 px-4 rounded-xl bg-pink-600 hover:bg-pink-500 font-semibold text-sm transition flex items-center justify-center gap-2">
+            <span>Abrir busca no YouTube</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7v7m0-7L10 14M5 5v14h14v-5"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="border-t border-white/10 pt-4 space-y-2.5">
+          <label class="text-xs font-semibold text-slate-300">Colar link ou ID do vídeo do YouTube:</label>
+          <input id="ytLinkInput" type="text" placeholder="Ex: https://youtu.be/dQw4w9WgXcQ ou dQw4w9WgXcQ"
+            class="w-full bg-white/5 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none" />
+          <input id="ytTitleInput" type="text" placeholder="Nome da música (opcional)"
+            class="w-full bg-white/5 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none" />
+          <div class="flex gap-2 pt-1">
+            <button id="btnYtPlayNow" tabindex="0"
+              class="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#0B0D14] font-bold text-sm transition">
+              Tocar Agora
+            </button>
+            <button id="btnYtAddQueue" tabindex="0"
+              class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-semibold text-sm transition">
+              + Adicionar à Fila
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== SCRIPT PRINCIPAL ==================== -->
+  <script>
+    (() => {
+      // Elementos
+      const splashScreen = document.getElementById('splashScreen');
+      const appRoot = document.getElementById('appRoot');
+      const localVideo = document.getElementById('localVideo');
+      const youtubeFrame = document.getElementById('youtubeFrame');
+      const standbyScreen = document.getElementById('standbyScreen');
+      const folderStatusText = document.getElementById('folderStatusText');
+      const toast = document.getElementById('toast');
+
+      // Inputs
+      const folderInput = document.getElementById('folderInput');
+      const filesInput = document.getElementById('filesInput');
+      const codeForm = document.getElementById('codeForm');
+      const codeInput = document.getElementById('codeInput');
+      const ytForm = document.getElementById('ytForm');
+      const ytSearchInput = document.getElementById('ytSearchInput');
+
+      // Botões
+      const btnOpenFolder = document.getElementById('btnOpenFolder');
+      const btnOpenFiles = document.getElementById('btnOpenFiles');
+      const btnTogglePlaylist = document.getElementById('btnTogglePlaylist');
+      const btnClosePlaylist = document.getElementById('btnClosePlaylist');
+      const btnClearPlaylist = document.getElementById('btnClearPlaylist');
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const btnNext = document.getElementById('btnNext');
+      const btnPitchDown = document.getElementById('btnPitchDown');
+      const btnPitchUp = document.getElementById('btnPitchUp');
+      const btnVolDown = document.getElementById('btnVolDown');
+      const btnVolUp = document.getElementById('btnVolUp');
+      const volumeSlider = document.getElementById('volumeSlider');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+
+      // Textos / ícones
+      const iconPlay = document.getElementById('iconPlay');
+      const iconPause = document.getElementById('iconPause');
+      const playPauseLabel = document.getElementById('playPauseLabel');
+      const pitchValue = document.getElementById('pitchValue');
+      const volumeValue = document.getElementById('volumeValue');
+      const timeDisplay = document.getElementById('timeDisplay');
+      const nowPlayingBadge = document.getElementById('nowPlayingBadge');
+      const nowPlayingTitle = document.getElementById('nowPlayingTitle');
+      const playlistCount = document.getElementById('playlistCount');
+      const drawerCountBadge = document.getElementById('drawerCountBadge');
+      const playlistDrawer = document.getElementById('playlistDrawer');
+      const playlistItems = document.getElementById('playlistItems');
+
+      // Modal YouTube
+      const ytModal = document.getElementById('ytModal');
+      const btnCloseYtModal = document.getElementById('btnCloseYtModal');
+      const btnOpenYtExternal = document.getElementById('btnOpenYtExternal');
+      const ytLinkInput = document.getElementById('ytLinkInput');
+      const ytTitleInput = document.getElementById('ytTitleInput');
+      const btnYtPlayNow = document.getElementById('btnYtPlayNow');
+      const btnYtAddQueue = document.getElementById('btnYtAddQueue');
+
+      // Estado da aplicação
+      let localFiles = []; // { name, file, url }
+      let playlist = [];   // { id, title, source: 'local'|'youtube', url?, videoId? }
+      let currentTrack = null;
+      let pitchSemitones = 0;
+      let volume = 1; // 0..1
+      let hideUiTimer = null;
+      let toastTimer = null;
+
+      // ---------- 1. SPLASH SCREEN (2 segundos) ----------
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          splashScreen.classList.add('splash-hidden');
+          setTimeout(() => splashScreen.remove(), 550);
+          resetAutoHide();
+        }, 2000);
+      });
+
+      // ---------- UTILITÁRIOS ----------
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.remove('opacity-0', '-translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', '-translate-y-2');
+        }, 2400);
+      }
+
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '00:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function extractYouTubeId(input) {
+        const str = (input || '').trim();
+        if (!str) return null;
+        if (/^[a-zA-Z0-9_-]{11}$/.test(str)) return str;
+        const reg = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+        const match = str.match(reg);
+        return match ? match[1] : null;
+      }
+
+      // ---------- AUTO-HIDE DOS CONTROLES ----------
+      function resetAutoHide() {
+        appRoot.classList.remove('ui-hidden');
+        clearTimeout(hideUiTimer);
+        const isDrawerOpen = !playlistDrawer.classList.contains('translate-x-full');
+        const isModalOpen = !ytModal.classList.contains('hidden');
+        const activeTag = document.activeElement?.tagName;
+        if (currentTrack && !isDrawerOpen && !isModalOpen && activeTag !== 'INPUT') {
+          hideUiTimer = setTimeout(() => {
+            appRoot.classList.add('ui-hidden');
+          }, 4000);
+        }
+      }
+
+      ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach(evt => {
+        document.addEventListener(evt, resetAutoHide, { passive: true });
+      });
+
+      // ---------- CARREGAMENTO DE PASTA / PENDRIVE ----------
+      function indexFiles(fileList) {
+        const allowed = Array.from(fileList).filter(f =>
+          f.type.startsWith('video/') ||
+          f.type.startsWith('audio/') ||
+          /\.(mp4|webm|mkv|avi|mov|mp3|wav|m4a)$/i.test(f.name)
+        );
+        if (allowed.length === 0) {
+          showToast('Nenhum arquivo de vídeo ou áudio encontrado.');
+          return;
+        }
+        // Libera URLs antigas
+        localFiles.forEach(item => { try { URL.revokeObjectURL(item.url); } catch(e){} });
+        localFiles = allowed.map(file => ({
+          name: file.name,
+          file,
+          url: URL.createObjectURL(file)
+        }));
+        folderStatusText.textContent = `${localFiles.length} música(s) indexada(s) da pasta/pendrive`;
+        showToast(`${localFiles.length} música(s) carregada(s)!`);
+      }
+
+      btnOpenFolder.addEventListener('click', () => folderInput.click());
+      btnOpenFiles.addEventListener('click', () => filesInput.click());
+      folderInput.addEventListener('change', e => indexFiles(e.target.files));
+      filesInput.addEventListener('change', e => indexFiles(e.target.files));
+
+      // ---------- BUSCA POR CÓDIGO ----------
+      codeForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = codeInput.value.trim();
+        if (!code) return;
+
+        if (localFiles.length === 0) {
+          showToast('Abra uma pasta ou pendrive primeiro.');
+          return;
+        }
+
+        const found = localFiles.find(item => item.name.toLowerCase().includes(code.toLowerCase()));
+        if (!found) {
+          showToast(`Código "${code}" não encontrado.`);
+          return;
+        }
+
+        const track = {
+          id: Date.now() + Math.random(),
+          title: found.name.replace(/\.[^/.]+$/, ''),
+          source: 'local',
+          url: found.url
+        };
+
+        if (!currentTrack) {
+          playTrack(track);
+          showToast(`Tocando: ${track.title}`);
+        } else {
+          playlist.push(track);
+          renderPlaylist();
+          showToast(`+ Fila: ${track.title}`);
+        }
+        codeInput.value = '';
+      });
+
+      // ---------- REPRODUÇÃO ----------
+      function applyPitch() {
+        // Ajuste real via playbackRate + preservesPitch = false (shift de tom imediato)
+        const rate = Math.pow(2, pitchSemitones / 12);
+        try {
+          localVideo.preservesPitch = false;
+          localVideo.mozPreservesPitch = false;
+          localVideo.webkitPreservesPitch = false;
+          localVideo.playbackRate = rate;
+        } catch (e) {}
+        const sign = pitchSemitones > 0 ? '+' : '';
+        pitchValue.textContent = `${sign}${pitchSemitones} st`;
+      }
+
+      function applyVolume() {
+        localVideo.volume = volume;
+        volumeSlider.value = Math.round(volume * 100);
+        volumeValue.textContent = `${Math.round(volume * 100)}%`;
+      }
+
+      function updatePlayPauseUI(isPlaying) {
+        if (isPlaying) {
+          iconPlay.classList.add('hidden');
+          iconPause.classList.remove('hidden');
+          playPauseLabel.textContent = 'Pause';
+        } else {
+          iconPlay.classList.remove('hidden');
+          iconPause.classList.add('hidden');
+          playPauseLabel.textContent = 'Play';
+        }
+      }
+
+      function playTrack(track) {
+        currentTrack = track;
+        standbyScreen.classList.add('hidden');
+        nowPlayingBadge.classList.remove('hidden');
+        nowPlayingTitle.textContent = track.title;
+
+        if (track.source === 'local') {
+          youtubeFrame.classList.add('hidden');
+          youtubeFrame.src = '';
+          localVideo.classList.remove('hidden');
+          localVideo.src = track.url;
+          applyVolume();
+          applyPitch();
+          nowPlayingBadge.textContent = 'Local';
+          nowPlayingBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-400/30';
+          localVideo.play().then(() => updatePlayPauseUI(true)).catch(() => updatePlayPauseUI(false));
+        } else {
+          localVideo.pause();
+          localVideo.classList.add('hidden');
+          localVideo.src = '';
+          youtubeFrame.classList.remove('hidden');
+          youtubeFrame.src = `https://www.youtube.com/embed/${track.videoId}?autoplay=1&rel=0&modestbranding=1`;
+          nowPlayingBadge.textContent = 'YouTube';
+          nowPlayingBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-pink-500/20 text-pink-300 border border-pink-400/30';
+          updatePlayPauseUI(true);
+        }
+        resetAutoHide();
+      }
+
+      function playNextInQueue() {
+        if (playlist.length > 0) {
+          const next = playlist.shift();
+          renderPlaylist();
+          playTrack(next);
+          showToast(`Tocando próxima: ${next.title}`);
+        } else if (currentTrack && currentTrack.source === 'local') {
+          localVideo.currentTime = Math.min(localVideo.duration || 0, localVideo.currentTime + 10);
+          showToast('Avançou +10s');
+        } else {
+          showToast('Fila vazia.');
+        }
+      }
+
+      // Eventos do vídeo local
+      localVideo.addEventListener('play', () => updatePlayPauseUI(true));
+      localVideo.addEventListener('pause', () => updatePlayPauseUI(false));
+      localVideo.addEventListener('timeupdate', () => {
+        timeDisplay.textContent = `${formatTime(localVideo.currentTime)} / ${formatTime(localVideo.duration)}`;
+      });
+      localVideo.addEventListener('ended', () => {
+        if (playlist.length > 0) {
+          playNextInQueue();
+        } else {
+          updatePlayPauseUI(false);
+        }
+      });
+
+      // Controles inferiores
+      btnPlayPause.addEventListener('click', () => {
+        if (!currentTrack) {
+          if (playlist.length > 0) playNextInQueue();
+          else showToast('Nenhuma música selecionada.');
+          return;
+        }
+        if (currentTrack.source === 'local') {
+          if (localVideo.paused) localVideo.play();
+          else localVideo.pause();
+        } else {
+          showToast('Use os controles do player do YouTube.');
+        }
+      });
+
+      btnNext.addEventListener('click', playNextInQueue);
+
+      btnPitchDown.addEventListener('click', () => {
+        pitchSemitones = Math.max(-6, pitchSemitones - 1);
+        applyPitch();
+      });
+      btnPitchUp.addEventListener('click', () => {
+        pitchSemitones = Math.min(6, pitchSemitones + 1);
+        applyPitch();
+      });
+
+      btnVolDown.addEventListener('click', () => {
+        volume = Math.max(0, +(volume - 0.1).toFixed(2));
+        applyVolume();
+      });
+      btnVolUp.addEventListener('click', () => {
+        volume = Math.min(1, +(volume + 0.1).toFixed(2));
+        applyVolume();
+      });
+      volumeSlider.addEventListener('input', (e) => {
+        volume = Number(e.target.value) / 100;
+        applyVolume();
+      });
+
+      // ---------- FULLSCREEN ----------
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+      btnFullscreen.addEventListener('click', toggleFullscreen);
+
+      // ---------- PLAYLIST ----------
+      function togglePlaylist(forceState) {
+        const isClosed = playlistDrawer.classList.contains('translate-x-full');
+        const shouldOpen = forceState !== undefined ? forceState : isClosed;
+        if (shouldOpen) {
+          playlistDrawer.classList.remove('translate-x-full');
+          appRoot.classList.remove('ui-hidden');
+        } else {
+          playlistDrawer.classList.add('translate-x-full');
+        }
+      }
+
+      function renderPlaylist() {
+        playlistCount.textContent = playlist.length;
+        drawerCountBadge.textContent = playlist.length;
+
+        if (playlist.length === 0) {
+          playlistItems.innerHTML = `
+            <div class="text-center text-slate-400 text-sm py-10">
+              Sua fila está vazia.<br/>Adicione pelo código ou YouTube.
+            </div>`;
+          return;
+        }
+
+        playlistItems.innerHTML = playlist.map((item, idx) => `
+          <div class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-3 flex flex-col gap-2 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 shrink-0 rounded-full bg-white/10 text-xs font-bold flex items-center justify-center text-cyan-300">${idx + 1}</span>
+                <p class="text-sm font-medium truncate">${item.title}</p>
+              </div>
+              <span class="shrink-0 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${item.source === 'youtube' ? 'bg-pink-500/20 text-pink-300' : 'bg-cyan-500/20 text-cyan-300'}">${item.source === 'youtube' ? 'YouTube' : 'Local'}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button data-play-idx="${idx}" tabindex="0" class="flex-1 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/40 text-cyan-200 text-xs font-semibold transition">Tocar Agora</button>
+              <button data-del-idx="${idx}" tabindex="0" class="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/35 text-red-200 text-xs font-semibold transition">Remover</button>
+            </div>
+          </div>
+        `).join('');
+
+        playlistItems.querySelectorAll('[data-play-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-play-idx'));
+            const [selected] = playlist.splice(idx, 1);
+            renderPlaylist();
+            playTrack(selected);
+            togglePlaylist(false);
+          });
+        });
+
+        playlistItems.querySelectorAll('[data-del-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-del-idx'));
+            playlist.splice(idx, 1);
+            renderPlaylist();
+          });
+        });
+      }
+
+      btnTogglePlaylist.addEventListener('click', () => togglePlaylist());
+      btnClosePlaylist.addEventListener('click', () => togglePlaylist(false));
+      btnClearPlaylist.addEventListener('click', () => {
+        playlist = [];
+        renderPlaylist();
+        showToast('Playlist limpa.');
+      });
+
+      // ---------- MODAL YOUTUBE ----------
+      ytForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        ytModal.classList.remove('hidden');
+        const q = ytSearchInput.value.trim();
+        if (q) ytTitleInput.value = q;
+      });
+
+      btnCloseYtModal.addEventListener('click', () => ytModal.classList.add('hidden'));
+
+      btnOpenYtExternal.addEventListener('click', () => {
+        const q = (ytSearchInput.value.trim() || ytTitleInput.value.trim() || 'karaoke');
+        const query = q.toLowerCase().includes('karaok') ? q : `${q} karaoke`;
+        window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, '_blank', 'noopener');
+      });
+
+      function buildYtTrack() {
+        const videoId = extractYouTubeId(ytLinkInput.value);
+        if (!videoId) {
+          showToast('Cole um link ou ID válido do YouTube.');
+          return null;
+        }
+        return {
+          id: Date.now() + Math.random(),
+          title: ytTitleInput.value.trim() || `YouTube (${videoId})`,
+          source: 'youtube',
+          videoId
+        };
+      }
+
+      btnYtPlayNow.addEventListener('click', () => {
+        const track = buildYtTrack();
+        if (!track) return;
+        ytModal.classList.add('hidden');
+        ytLinkInput.value = '';
+        ytTitleInput.value = '';
+        playTrack(track);
+      });
+
+      btnYtAddQueue.addEventListener('click', () => {
+        const track = buildYtTrack();
+        if (!track) return;
+        playlist.push(track);
+        renderPlaylist();
+        ytModal.classList.add('hidden');
+        ytLinkInput.value = '';
+        ytTitleInput.value = '';
+        showToast(`+ Fila: ${track.title}`);
+      });
+
+      // ---------- ATALHOS DE TECLADO / CONTROLE REMOTO ----------
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') {
+          if (e.key === 'Escape') e.target.blur();
+          return;
+        }
+        if (e.code === 'Space') {
+          e.preventDefault();
+          btnPlayPause.click();
+        } else if (e.key.toLowerCase() === 'p') {
+          togglePlaylist();
+        } else if (e.key.toLowerCase() === 'f') {
+          toggleFullscreen();
+        } else if (e.key === 'Escape') {
+          ytModal.classList.add('hidden');
+          togglePlaylist(false);
+        }
+      });
+
+      // Inicializa volume e pitch
+      applyVolume();
+      applyPitch();
+    })();
+  </script>
+</body>
+</html>
